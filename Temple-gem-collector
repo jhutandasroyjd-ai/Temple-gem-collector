@@ -1,0 +1,1727 @@
+# Temple-gem-collector```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TEMPLE RELIC 3D — Ancient Hoysala Treasure Hunt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07120e;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      touch-action: none;
+    }
+    .temple-font {
+      font-family: 'Cinzel', serif;
+    }
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+    #lookSurface {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      background: transparent;
+    }
+    #damageOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(220, 38, 38, 0.05) 38%, rgba(185, 28, 28, 0.68) 100%);
+      transition: opacity 0.16s ease-out;
+    }
+    #reticle {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(251, 191, 36, 0.85);
+      border-radius: 9999px;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .t-btn {
+      backdrop-filter: blur(8px);
+      background: rgba(10, 26, 20, 0.78);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+    .t-btn:active {
+      transform: scale(0.92);
+      background: rgba(217, 119, 6, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="lookSurface"></div>
+  <div id="damageOverlay"></div>
+  <div id="reticle" class="hidden"></div>
+
+  <!-- ==================== 1. TITLE & PROLOGUE OVERLAY ==================== -->
+  <div id="startOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-b from-black/92 via-emerald-950/92 to-black/95 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-stone-950/95 border border-amber-500/40 rounded-2xl p-5 sm:p-7 shadow-2xl space-y-4 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.24em] text-emerald-400 font-bold">Western Ghats Ruins • 3D Action-Adventure</p>
+          <h1 class="temple-font text-2xl sm:text-4xl font-black tracking-wide text-amber-400 mt-0.5">
+            TEMPLE RELIC 3D
+          </h1>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+          Hoysala Sanctum
+        </span>
+      </div>
+
+      <div class="bg-black/60 border border-stone-800 rounded-xl p-4 space-y-2 text-sm text-stone-200 leading-relaxed">
+        <p class="font-bold text-amber-300">Expedition Brief:</p>
+        <p>
+          Deep inside the mist-draped <strong>Western Ghats</strong> lies a forgotten <strong>Hoysala stone temple complex</strong> guarded by ancient mechanical traps, rolling boulders, and stone guardians.
+        </p>
+        <p class="text-emerald-300 font-medium">
+          Explore the jungle courtyard, waterfalls, stepped pyramids, and hidden alcoves to recover all <strong>7 Ancient Golden Relics</strong>, then unseal the <strong>Grand Sanctum Gate</strong> at the summit!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="bg-stone-900/90 border border-stone-800 rounded-xl p-3 space-y-1.5">
+          <div class="font-bold text-amber-300 uppercase tracking-wider">Controls (PC &amp; Mobile)</div>
+          <p class="text-stone-300"><strong>WASD / Arrows:</strong> Move • <strong>Mouse Drag / Touch:</strong> Look</p>
+          <p class="text-stone-300"><strong>Space:</strong> Jump • <strong>Shift:</strong> Grappling Dash • <strong>E:</strong> Interact</p>
+          <p class="text-stone-300"><strong>V:</strong> Toggle 3rd / 1st Person • <strong>P / Esc:</strong> Pause</p>
+        </div>
+        <div class="bg-stone-900/90 border border-stone-800 rounded-xl p-3 flex flex-col justify-between gap-2">
+          <div>
+            <div class="font-bold text-emerald-300 uppercase tracking-wider">Camera &amp; Touch Setup</div>
+            <p id="touchModeLabel" class="text-stone-300 mt-1">Touch Controls: Auto-Detecting...</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="toggleTouchStartBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold">
+              Toggle Touch
+            </button>
+            <button id="toggleCamStartBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 font-extrabold">
+              View: 3rd Person
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button id="beginExpeditionBtn" type="button" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-stone-950 font-black text-base sm:text-lg tracking-wider shadow-lg shadow-amber-950/60 transition active:scale-[0.99]">
+        ▶ BEGIN EXPEDITION
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. ACTIVE HUD ==================== -->
+  <div id="hudOverlay" class="hidden fixed inset-0 z-10 pointer-events-none">
+    <!-- Top-Left: Health, Relics, Dash Stamina & Minimap -->
+    <div class="fixed top-2.5 left-2.5 sm:top-4 sm:left-4 flex flex-col gap-2 max-w-[235px] sm:max-w-[270px] pointer-events-auto">
+      <div class="bg-stone-950/80 backdrop-blur-md border border-amber-500/30 rounded-xl p-2.5 sm:p-3 space-y-1.5 shadow-xl">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span class="text-emerald-300">EXPLORER VITALITY</span>
+          <span id="hpText" class="text-white font-mono">100 / 100</span>
+        </div>
+        <div class="w-full h-2 bg-stone-800 rounded-full overflow-hidden">
+          <div id="hpFill" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-150" style="width: 100%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs font-bold pt-0.5">
+          <span class="text-amber-300">GOLDEN RELICS</span>
+          <span id="relicCountText" class="text-amber-400 font-black text-sm">0 / 7</span>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-stone-300">
+          <span>Grapple Dash</span>
+          <span id="dashReadyText" class="text-sky-300 font-bold">READY</span>
+        </div>
+        <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden">
+          <div id="dashFill" class="h-full bg-sky-400 transition-all duration-75" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Radar Minimap -->
+      <div class="bg-stone-950/82 backdrop-blur-md border border-amber-500/30 rounded-xl p-1.5 shadow-lg w-[116px] sm:w-[134px]">
+        <canvas id="minimapCanvas" width="124" height="124" class="w-full h-auto rounded-lg block"></canvas>
+        <div class="text-[9px] text-center text-amber-300/90 mt-0.5 font-bold tracking-wider">TEMPLE RADAR</div>
+      </div>
+    </div>
+
+    <!-- Top-Right: Camera Toggle, Pause/Settings & Prompt -->
+    <div class="fixed top-2.5 right-2.5 sm:top-4 sm:right-4 flex flex-col items-end gap-2 max-w-[240px] sm:max-w-[290px] pointer-events-auto">
+      <div class="flex items-center gap-1.5">
+        <button id="hudCamToggleBtn" type="button" class="px-2.5 py-2 rounded-xl bg-stone-900/90 hover:bg-stone-800 border border-amber-500/35 text-xs font-bold text-amber-300 shadow-lg">
+          🎥 3rd View
+        </button>
+        <button id="hudPauseBtn" type="button" class="px-3 py-2 rounded-xl bg-stone-900/90 hover:bg-stone-800 border border-stone-700 text-xs sm:text-sm font-bold text-white shadow-lg">
+          ⚙️ Pause
+        </button>
+      </div>
+
+      <div id="actionBanner" class="hidden bg-amber-400 text-stone-950 font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow-lg">
+        Press [E] to Unseal Sanctum Gate
+      </div>
+
+      <div class="bg-stone-950/75 border border-stone-800 rounded-xl px-2.5 py-1.5 text-[10px] text-stone-300 flex flex-wrap justify-end gap-2">
+        <span class="flex items-center gap-1"><i class="inline-block w-2 h-2 rounded-full bg-amber-400"></i>Relic</span>
+        <span class="flex items-center gap-1"><i class="inline-block w-2 h-2 rounded-full bg-emerald-400"></i>Checkpoint</span>
+        <span class="flex items-center gap-1"><i class="inline-block w-2 h-2 rounded-full bg-red-500"></i>Trap/Guardian</span>
+      </div>
+    </div>
+
+    <!-- Bottom Status Toast -->
+    <div class="fixed bottom-2.5 inset-x-0 flex justify-center px-3 pointer-events-none">
+      <div id="statusToast" class="bg-stone-950/88 border border-amber-500/35 text-amber-200 text-xs sm:text-sm font-medium px-4 py-2 rounded-xl shadow-xl max-w-xl text-center">
+        Explore the Western Ghats ruins and collect all 7 Golden Relics!
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touchControlsLayer" class="hidden fixed inset-x-0 bottom-14 sm:bottom-16 z-20 px-3 flex items-end justify-between pointer-events-none">
+      <!-- Left D-Pad -->
+      <div class="grid grid-cols-3 gap-1.5 w-[138px] h-[138px] pointer-events-auto">
+        <div></div>
+        <button type="button" data-dir="forward" class="t-btn rounded-xl flex items-center justify-center text-lg font-black text-amber-300">▲</button>
+        <div></div>
+        <button type="button" data-dir="left" class="t-btn rounded-xl flex items-center justify-center text-lg font-black text-amber-300">◀</button>
+        <button type="button" data-dir="backward" class="t-btn rounded-xl flex items-center justify-center text-lg font-black text-amber-300">▼</button>
+        <button type="button" data-dir="right" class="t-btn rounded-xl flex items-center justify-center text-lg font-black text-amber-300">▶</button>
+      </div>
+
+      <!-- Right Action Cluster -->
+      <div class="flex flex-col gap-2 w-[144px] pointer-events-auto">
+        <button id="mobInteractBtn" type="button" class="t-btn py-2.5 px-3 rounded-xl text-xs font-extrabold text-amber-300">
+          ✨ INTERACT [E]
+        </button>
+        <button id="mobDashBtn" type="button" class="t-btn py-2.5 px-3 rounded-xl text-xs font-extrabold text-sky-300">
+          ⚡ DASH [SHIFT]
+        </button>
+        <button id="mobJumpBtn" type="button" class="py-3 px-3 rounded-xl bg-amber-500 active:bg-amber-400 text-stone-950 font-black text-sm shadow-lg">
+          ⬆ JUMP [SPACE]
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. PAUSE & SETTINGS MODAL ==================== -->
+  <div id="pauseModal" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/82 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-stone-900 border border-amber-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <h2 class="temple-font text-lg font-black text-amber-400">EXPEDITION PAUSED</h2>
+        <button id="closePauseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-200">
+          ✕ Resume
+        </button>
+      </div>
+
+      <div class="space-y-3 bg-stone-950/85 border border-stone-800 rounded-xl p-3.5 text-xs sm:text-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-stone-200">Camera Perspective</span>
+          <button id="pauseCamBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 font-extrabold text-xs">
+            3rd Person
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-stone-200">Look Sensitivity</span>
+            <span id="sensValLabel" class="font-mono text-amber-300 text-xs">1.0x</span>
+          </div>
+          <input id="sensSlider" type="range" min="40" max="200" value="100" class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-bold text-stone-200">Jungle Audio &amp; SFX</span>
+          <button id="pauseMuteBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">
+            🔊 Sound ON
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-bold text-stone-200">Mobile Touch Buttons</span>
+          <button id="pauseTouchBtn" type="button" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-sky-300 font-bold text-xs">
+            Toggle Touch
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="resumeBtn" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm">
+          ▶ Resume
+        </button>
+        <button id="restartBtn" type="button" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm">
+          ↻ Restart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. GAME OVER MODAL ==================== -->
+  <div id="gameOverOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="w-full max-w-md bg-stone-900 border-2 border-red-600/80 rounded-2xl p-6 text-center shadow-2xl space-y-4">
+      <div class="text-4xl">🗿</div>
+      <h2 class="temple-font text-2xl font-black text-red-400">FALLEN IN THE RUINS</h2>
+      <p id="deathDetailText" class="text-sm text-stone-300">The ancient temple traps claimed your vitality.</p>
+      <div class="bg-black/60 rounded-xl p-3 text-xs text-stone-300 flex justify-around">
+        <span>Relics Found: <strong id="failRelicsText" class="text-amber-400">0 / 7</strong></span>
+        <span>Time: <strong id="failTimeText" class="text-emerald-300">0s</strong></span>
+      </div>
+      <button id="retryGameBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black tracking-wider">
+        ↻ RETRY EXPEDITION
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. VICTORY MODAL ==================== -->
+  <div id="victoryOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/92 backdrop-blur-md p-4">
+    <div class="w-full max-w-lg bg-gradient-to-b from-stone-900 to-black border-2 border-amber-400 rounded-2xl p-7 text-center shadow-2xl space-y-4">
+      <div class="text-5xl">👑🏛️✨</div>
+      <h2 class="temple-font text-2xl sm:text-3xl font-black text-amber-400">
+        GRAND SANCTUM UNSEALED!
+      </h2>
+      <p class="text-sm sm:text-base text-stone-200 leading-relaxed">
+        You recovered all <strong>7 Ancient Hoysala Golden Relics</strong>, survived the traps of the Western Ghats ruins, and claimed the lost royal treasure!
+      </p>
+      <div class="bg-stone-950/90 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 flex justify-around">
+        <span>Relics: <strong>7 / 7</strong></span>
+        <span>Clear Time: <strong id="winTimeText">0s</strong></span>
+      </div>
+      <button id="playAgainWinBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black tracking-wider">
+        ▶ EXPLORE AGAIN
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== WEB AUDIO API JUNGLE & TEMPLE SOUND ENGINE ====================
+    class TempleAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.muted = false;
+        this.ambienceStarted = false;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.55;
+            this.masterGain.connect(this.ctx.destination);
+            this.startJungleAmbience();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          console.warn('Web Audio unavailable:', e);
+        }
+      }
+
+      setMuted(muted) {
+        this.muted = muted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.55, this.ctx.currentTime, 0.04);
+        }
+      }
+
+      startJungleAmbience() {
+        if (!this.ctx || this.ambienceStarted) return;
+        this.ambienceStarted = true;
+        try {
+          // Soft filtered noise for waterfall & jungle breeze
+          const bufferSize = this.ctx.sampleRate * 2;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 340;
+          filter.Q.value = 0.8;
+
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.045;
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          noise.start();
+        } catch (_) {}
+      }
+
+      tone(startFreq, endFreq, duration, type = 'sine', peak = 0.16, delay = 0) {
+        if (!this.ctx || this.muted) return;
+        try {
+          const t0 = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(startFreq, t0);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), t0 + duration);
+          }
+          gain.gain.setValueAtTime(0.0008, t0);
+          gain.gain.linearRampToValueAtTime(peak, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.02);
+        } catch (_) {}
+      }
+
+      playFootstep() {
+        this.tone(110, 52, 0.065, 'triangle', 0.075);
+      }
+
+      playJump() {
+        this.tone(190, 420, 0.16, 'sine', 0.15);
+      }
+
+      playDash() {
+        this.tone(540, 180, 0.2, 'sawtooth', 0.14);
+        this.tone(760, 320, 0.18, 'triangle', 0.1);
+      }
+
+      playRelicChime() {
+        this.tone(523.25, 523.25, 0.22, 'sine', 0.18, 0);
+        this.tone(659.25, 659.25, 0.24, 'sine', 0.18, 0.08);
+        this.tone(783.99, 1046.5, 0.42, 'triangle', 0.2, 0.16);
+      }
+
+      playTrapWarning() {
+        this.tone(240, 130, 0.18, 'sawtooth', 0.16);
+      }
+
+      playHurt() {
+        this.tone(165, 48, 0.28, 'sawtooth', 0.25);
+      }
+
+      playCheckpoint() {
+        this.tone(440, 660, 0.22, 'triangle', 0.14);
+      }
+
+      playVictoryFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => this.tone(n, n * 1.02, 0.35, 'triangle', 0.2, idx * 0.12));
+      }
+    }
+
+    const audio = new TempleAudioEngine();
+
+    // ==================== PROCEDURAL PBR CANVAS TEXTURES ====================
+    function makeStoneTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#4e493f';
+      g.fillRect(0, 0, 256, 256);
+
+      // Carved stone blocks & moss speckles
+      for (let i = 0; i < 1600; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const shade = 55 + Math.floor(Math.random() * 45);
+        g.fillStyle = `rgb(${shade}, ${shade - 4}, ${shade - 12})`;
+        g.fillRect(x, y, 3, 3);
+      }
+      // Hoysala horizontal relief bands
+      g.strokeStyle = 'rgba(22, 19, 15, 0.65)';
+      g.lineWidth = 3;
+      for (let y = 32; y < 256; y += 64) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(256, y);
+        g.stroke();
+      }
+      for (let x = 64; x < 256; x += 64) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, 256);
+        g.stroke();
+      }
+      // Moss patches
+      g.fillStyle = 'rgba(34, 85, 44, 0.32)';
+      for (let i = 0; i < 28; i++) {
+        g.beginPath();
+        g.arc(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 16, 0, Math.PI * 2);
+        g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeJungleGroundTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1f3622';
+      g.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const green = 42 + Math.floor(Math.random() * 48);
+        g.fillStyle = `rgb(${Math.floor(green * 0.55)}, ${green}, ${Math.floor(green * 0.45)})`;
+        g.fillRect(x, y, 4, 4);
+      }
+      // Flagstone path speckles
+      g.fillStyle = 'rgba(92, 84, 70, 0.25)';
+      for (let i = 0; i < 40; i++) {
+        g.fillRect(Math.random() * 240, Math.random() * 240, 14, 10);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(22, 26);
+      return tex;
+    }
+
+    function makeGoldReliefTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 128, 128);
+      grad.addColorStop(0, '#fde047');
+      grad.addColorStop(0.5, '#d97706');
+      grad.addColorStop(1, '#fef08a');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+
+      g.strokeStyle = '#78350f';
+      g.lineWidth = 4;
+      g.strokeRect(10, 10, 108, 108);
+      g.beginPath();
+      g.arc(64, 64, 34, 0, Math.PI * 2);
+      g.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    // ==================== GAME STATE ====================
+    const state = {
+      started: false,
+      paused: false,
+      gameOver: false,
+      victory: false,
+      cameraMode: 'third', // 'third' | 'first'
+      touchEnabled: false,
+      sensitivity: 1.0,
+      hp: 100,
+      maxHp: 100,
+      invulnTimer: 0,
+      relicsCollected: 0,
+      totalRelics: 7,
+      gateUnsealed: false,
+      gateOpenProgress: 0,
+      elapsedTime: 0,
+      // Player physics
+      pos: new THREE.Vector3(0, 0, 46),
+      velY: 0,
+      onGround: true,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      dashCooldown: 0,
+      dashActiveTimer: 0,
+      dashDir: new THREE.Vector3(),
+      yaw: 0,
+      pitch: 0.18,
+      stepTimer: 0,
+      checkpoint: new THREE.Vector3(0, 0, 46)
+    };
+
+    const keys = Object.create(null);
+    const touchMove = { forward: false, backward: false, left: false, right: false };
+
+    // ==================== THREE.JS SCENE & LIGHTING ====================
+    const canvas = document.getElementById('gameCanvas');
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let webglOk = false;
+
+    let playerGroup = null;
+    let leftLegMesh = null;
+    let rightLegMesh = null;
+    let leftArmMesh = null;
+    let rightArmMesh = null;
+    let sanctumLeftDoor = null;
+    let sanctumRightDoor = null;
+    let sanctumSealRing = null;
+    let waterfallTex = null;
+
+    const solidBoxes = [];
+    const movingPlatforms = [];
+    const relics = [];
+    const checkpoints = [];
+    const boulders = [];
+    const spikeTraps = [];
+    const guardians = [];
+    const sanctumGatePos = new THREE.Vector3(0, 12, -52);
+
+    function addSolidBox(minX, maxX, minY, maxY, minZ, maxZ) {
+      solidBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
+    }
+
+    function initScene() {
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1f18);
+        scene.fog = new THREE.FogExp2(0x0d261d, 0.0125);
+
+        camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 220);
+        scene.add(camera);
+
+        // Golden-hour Western Ghats canopy lighting + shadows
+        const hemi = new THREE.HemisphereLight(0xa7f3d0, 0x1c1917, 0.95);
+        scene.add(hemi);
+
+        const sun = new THREE.DirectionalLight(0xfef08a, 1.45);
+        sun.position.set(34, 62, 28);
+        sun.castShadow = true;
+        sun.shadow.mapSize.width = 1024;
+        sun.shadow.mapSize.height = 1024;
+        sun.shadow.camera.near = 5;
+        sun.shadow.camera.far = 160;
+        const d = 68;
+        sun.shadow.camera.left = -d;
+        sun.shadow.camera.right = d;
+        sun.shadow.camera.top = d;
+        sun.shadow.camera.bottom = -d;
+        scene.add(sun);
+
+        const rim = new THREE.DirectionalLight(0x34d399, 0.42);
+        rim.position.set(-28, 30, -54);
+        scene.add(rim);
+
+        buildTempleWorld();
+        buildExplorerCharacter();
+        webglOk = true;
+      } catch (err) {
+        console.warn('WebGL init failed:', err);
+        webglOk = false;
+      }
+    }
+
+    function buildTempleWorld() {
+      solidBoxes.length = 0;
+      movingPlatforms.length = 0;
+      relics.length = 0;
+      checkpoints.length = 0;
+      boulders.length = 0;
+      spikeTraps.length = 0;
+      guardians.length = 0;
+
+      const stoneTex = makeStoneTexture();
+      const jungleTex = makeJungleGroundTexture();
+      const goldTex = makeGoldReliefTexture();
+
+      const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.82, metalness: 0.1 });
+      const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x292524, map: stoneTex, roughness: 0.88, metalness: 0.12 });
+      const goldMat = new THREE.MeshStandardMaterial({
+        map: goldTex,
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.55,
+        metalness: 0.85,
+        roughness: 0.22
+      });
+
+      // Jungle valley ground
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(110, 140),
+        new THREE.MeshStandardMaterial({ map: jungleTex, roughness: 0.92 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      function buildBlock(x, y, z, w, h, d, mat = stoneMat, addCollision = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        if (addCollision) {
+          addSolidBox(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - d / 2, z + d / 2);
+        }
+        return mesh;
+      }
+
+      // Perimeter ancient walls & jungle cliffs
+      buildBlock(0, 6, 56, 76, 12, 3, darkStoneMat);
+      buildBlock(-36, 8, -4, 4, 16, 124, darkStoneMat);
+      buildBlock(36, 8, -4, 4, 16, 124, darkStoneMat);
+      buildBlock(0, 12, -62, 76, 24, 4, darkStoneMat);
+
+      // Ornate Entrance Archway
+      buildBlock(-5.5, 4.5, 40, 2.2, 9, 2.2, stoneMat);
+      buildBlock(5.5, 4.5, 40, 2.2, 9, 2.2, stoneMat);
+      buildBlock(0, 9.6, 40, 14.5, 1.8, 2.8, darkStoneMat);
+
+      // Carved Hoysala Colonade Pillars along the Lower Courtyard
+      for (let z = 30; z >= 8; z -= 11) {
+        [-11, 11].forEach((px) => {
+          const base = buildBlock(px, 0.6, z, 2.2, 1.2, 2.2, darkStoneMat);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, 6.2, 12), stoneMat);
+          shaft.position.set(px, 4.3, z);
+          shaft.castShadow = true;
+          shaft.receiveShadow = true;
+          scene.add(shaft);
+          addSolidBox(px - 0.8, px + 0.8, 0, 7.6, z - 0.8, z + 0.8);
+
+          // Glowing brass temple torch
+          const torchBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.2, 0.45, 8), goldMat);
+          torchBowl.position.set(px > 0 ? px - 1.15 : px + 1.15, 3.6, z);
+          const flame = new THREE.Mesh(
+            new THREE.ConeGeometry(0.28, 0.65, 8),
+            new THREE.MeshBasicMaterial({ color: 0xf97316 })
+          );
+          flame.position.set(torchBowl.position.x, 4.05, z);
+          scene.add(torchBowl, flame);
+        });
+      }
+
+      // Lush Western Ghats Trees & Foliage Clusters
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3f2a1d, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+      const treeSpots = [
+        [-24, 44], [24, 42], [-27, 22], [26, 18], [-25, -4], [27, -8],
+        [-26, -32], [25, -35], [-18, 48], [18, 47]
+      ];
+      treeSpots.forEach(([tx, tz]) => {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 8.5, 8), trunkMat);
+        trunk.position.set(tx, 4.25, tz);
+        trunk.castShadow = true;
+        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(4.2, 1), leafMat);
+        crown1.position.set(tx, 9.5, tz);
+        crown1.castShadow = true;
+        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), leafMat);
+        crown2.position.set(tx + 1.6, 11.4, tz - 1.2);
+        scene.add(trunk, crown1, crown2);
+        addSolidBox(tx - 0.9, tx + 0.9, 0, 8.5, tz - 0.9, tz + 0.9);
+      });
+
+      // Flowing Waterfall & Sacred Stream on the East Cliff
+      const wfCanvas = document.createElement('canvas');
+      wfCanvas.width = 64;
+      wfCanvas.height = 128;
+      const wfg = wfCanvas.getContext('2d');
+      const wGrad = wfg.createLinearGradient(0, 0, 64, 0);
+      wGrad.addColorStop(0, '#0284c7');
+      wGrad.addColorStop(0.5, '#bae6fd');
+      wGrad.addColorStop(1, '#0369a1');
+      wfg.fillStyle = wGrad;
+      wfg.fillRect(0, 0, 64, 128);
+      wfg.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let i = 0; i < 45; i++) {
+        wfg.fillRect(Math.random() * 60, Math.random() * 120, 3, 14);
+      }
+      waterfallTex = new THREE.CanvasTexture(wfCanvas);
+      waterfallTex.wrapS = THREE.RepeatWrapping;
+      waterfallTex.wrapT = THREE.RepeatWrapping;
+
+      const waterfallMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.5, 16),
+        new THREE.MeshBasicMaterial({ map: waterfallTex, transparent: true, opacity: 0.86 })
+      );
+      waterfallMesh.rotation.y = -Math.PI / 2;
+      waterfallMesh.position.set(33.8, 8, 4);
+      scene.add(waterfallMesh);
+
+      const streamPool = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 34),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.78 })
+      );
+      streamPool.rotation.x = -Math.PI / 2;
+      streamPool.position.set(28.5, 0.06, 4);
+      scene.add(streamPool);
+
+      // ==================== STEPPED PYRAMID TERRACES & JUMPING PLATFORMS ====================
+      // Terrace 1 (Elevation Y = 2.4)
+      buildBlock(0, 1.2, 2, 26, 2.4, 14, stoneMat);
+      // Steps leading up to Terrace 1
+      buildBlock(0, 0.4, 11.2, 8, 0.8, 2.4, darkStoneMat);
+      buildBlock(0, 1.2, 9.2, 8, 1.6, 2.2, darkStoneMat);
+
+      // Hidden Alcove Platforms (West & East wings)
+      buildBlock(-21, 2.6, 16, 7.5, 1.0, 7.5, stoneMat);
+      buildBlock(-14, 1.4, 16, 4.2, 0.8, 4.2, darkStoneMat);
+
+      buildBlock(22, 3.8, -14, 7.5, 1.0, 7.5, stoneMat);
+      buildBlock(16, 2.8, -8, 3.8, 0.8, 3.8, darkStoneMat);
+
+      // Terrace 2 — Middle Temple Plaza (Elevation Y = 5.6)
+      buildBlock(0, 2.8, -18, 28, 5.6, 16, stoneMat);
+      // Stepped ramp to Terrace 2
+      buildBlock(-6, 3.4, -7.5, 5.5, 1.0, 3.2, darkStoneMat);
+      buildBlock(-6, 4.5, -9.8, 5.5, 1.0, 3.0, darkStoneMat);
+
+      // Moving Stone Platforms bridging chasms & high ledges
+      function createMovingPlatform(x, y, z, w, h, d, axis, range, speed) {
+        const mesh = buildBlock(x, y, z, w, h, d, darkStoneMat, false);
+        const collider = {
+          minX: x - w / 2,
+          maxX: x + w / 2,
+          minY: y - h / 2,
+          maxY: y + h / 2,
+          minZ: z - d / 2,
+          maxZ: z + d / 2
+        };
+        solidBoxes.push(collider);
+        movingPlatforms.push({
+          mesh,
+          collider,
+          baseX: x,
+          baseY: y,
+          baseZ: z,
+          w,
+          h,
+          d,
+          axis,
+          range,
+          speed,
+          phase: Math.random() * Math.PI * 2,
+          deltaX: 0,
+          deltaZ: 0
+        });
+      }
+
+      createMovingPlatform(7, 4.2, -7.5, 4.4, 0.8, 4.4, 'x', 4.5, 1.5);
+      createMovingPlatform(0, 8.6, -31, 5.2, 0.9, 5.2, 'x', 6.5, 1.65);
+
+      // Terrace 3 — Grand Sanctum Summit (Elevation Y = 11.4)
+      buildBlock(0, 5.7, -45, 30, 11.4, 18, stoneMat);
+      // Steps up to Terrace 3
+      buildBlock(-8, 7.2, -28.5, 5, 1.0, 3.4, darkStoneMat);
+      buildBlock(-8, 9.2, -32.2, 5, 1.0, 3.4, darkStoneMat);
+
+      // High Tower Watchpost for Relic #7
+      buildBlock(-19, 13.8, -46, 6.5, 1.0, 6.5, darkStoneMat);
+      buildBlock(-13.5, 12.6, -46, 3.2, 0.8, 3.2, stoneMat);
+
+      // ==================== GRAND SANCTUM GATE AT SUMMIT ====================
+      buildBlock(-5.5, 15.8, -52.5, 2.4, 8.8, 2.4, darkStoneMat);
+      buildBlock(5.5, 15.8, -52.5, 2.4, 8.8, 2.4, darkStoneMat);
+      buildBlock(0, 20.6, -52.5, 15, 2.0, 3.0, darkStoneMat);
+
+      sanctumLeftDoor = new THREE.Mesh(new THREE.BoxGeometry(4.3, 8.2, 0.9), goldMat);
+      sanctumLeftDoor.position.set(-2.15, 15.5, -52.5);
+      sanctumRightDoor = new THREE.Mesh(new THREE.BoxGeometry(4.3, 8.2, 0.9), goldMat);
+      sanctumRightDoor.position.set(2.15, 15.5, -52.5);
+      scene.add(sanctumLeftDoor, sanctumRightDoor);
+
+      sanctumSealRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.45, 0.18, 12, 28),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      sanctumSealRing.position.set(0, 15.5, -51.9);
+      scene.add(sanctumSealRing);
+
+      // ==================== 7 ANCIENT GOLDEN RELICS ====================
+      const relicLocations = [
+        { name: 'Lotus Crown Relic', x: 0, y: 1.4, z: 24 },
+        { name: 'Garuda Sun Idol', x: -21, y: 4.1, z: 16 },
+        { name: 'Waterfall Nandi Seal', x: 27.5, y: 1.4, z: 12 },
+        { name: 'Terrace Chakra Disc', x: 0, y: 3.8, z: 2 },
+        { name: 'Emerald Ghats Astrolabe', x: 22, y: 5.3, z: -14 },
+        { name: 'Hoysala Star Emblem', x: 0, y: 7.0, z: -18 },
+        { name: 'Sovereign Summit Scepter', x: -19, y: 15.3, z: -46 }
+      ];
+
+      relicLocations.forEach((r, idx) => {
+        const group = new THREE.Group();
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), goldMat);
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.92, 0.08, 10, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        group.add(core, halo);
+        group.position.set(r.x, r.y, r.z);
+        scene.add(group);
+
+        relics.push({
+          index: idx + 1,
+          name: r.name,
+          x: r.x,
+          y: r.y,
+          z: r.z,
+          mesh: group,
+          collected: false
+        });
+      });
+
+      // ==================== CHECKPOINT BRAZIERS ====================
+      const cpSpots = [
+        { x: 0, y: 0, z: 46 },
+        { x: 0, y: 2.4, z: 6 },
+        { x: 0, y: 5.6, z: -13 },
+        { x: 0, y: 11.4, z: -38 }
+      ];
+      cpSpots.forEach((cp, idx) => {
+        const brazier = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.45, 0.7, 10),
+          darkStoneMat
+        );
+        brazier.position.set(cp.x - 5.5, cp.y + 0.35, cp.z);
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 12, 12),
+          new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x10b981 : 0x38bdf8 })
+        );
+        orb.position.set(cp.x - 5.5, cp.y + 0.95, cp.z);
+        scene.add(brazier, orb);
+        checkpoints.push({ x: cp.x, y: cp.y, z: cp.z, orb, activated: idx === 0 });
+      });
+
+      // ==================== ROLLING BOULDERS, SPIKE TRAPS & TEMPLE GUARDIANS ====================
+      // 1) Rolling Stone Boulders
+      const boulderSpecs = [
+        { minX: -12, maxX: 12, y: 3.45, z: -1, speed: 7.2, radius: 1.05 },
+        { minX: -13, maxX: 13, y: 12.55, z: -41, speed: 8.6, radius: 1.15 }
+      ];
+      boulderSpecs.forEach((b) => {
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(b.radius, 1), darkStoneMat);
+        mesh.position.set(b.minX, b.y, b.z);
+        mesh.castShadow = true;
+        scene.add(mesh);
+        boulders.push({ ...b, x: b.minX, dir: 1, mesh });
+      });
+
+      // 2) Retractable Spike Traps
+      const spikeSpots = [
+        { x: -3.5, y: 2.4, z: 4.5, phase: 0 },
+        { x: 3.5, y: 2.4, z: 4.5, phase: Math.PI },
+        { x: -4.2, y: 5.6, z: -21, phase: 0.8 },
+        { x: 4.2, y: 5.6, z: -21, phase: 3.9 }
+      ];
+      const spikeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.3 });
+      spikeSpots.forEach((sp) => {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 2.6), darkStoneMat);
+        base.position.set(sp.x, sp.y + 0.08, sp.z);
+        const spikesGroup = new THREE.Group();
+        for (let sx = -0.75; sx <= 0.75; sx += 0.75) {
+          for (let sz = -0.75; sz <= 0.75; sz += 0.75) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 6), spikeMat);
+            cone.position.set(sx, 0.42, sz);
+            spikesGroup.add(cone);
+          }
+        }
+        spikesGroup.position.set(sp.x, sp.y, sp.z);
+        scene.add(base, spikesGroup);
+        spikeTraps.push({ ...sp, mesh: spikesGroup, extended: false });
+      });
+
+      // 3) Patrolling Temple Stone Guardians
+      const guardianSpecs = [
+        { cx: 0, y: 0, cz: 18, radius: 5.5, speed: 1.15 },
+        { cx: 0, y: 5.6, cz: -16, radius: 6.2, speed: 1.35 },
+        { cx: 0, y: 11.4, cz: -46, radius: 5.8, speed: 1.55 }
+      ];
+      guardianSpecs.forEach((gSpec) => {
+        const gGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.65, 0.75), darkStoneMat);
+        body.position.y = 1.1;
+        body.castShadow = true;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.65, 0.72), goldMat);
+        head.position.y = 2.25;
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, 0.16, 0.08),
+          new THREE.MeshBasicMaterial({ color: 0xff2a2a })
+        );
+        visor.position.set(0, 2.26, 0.38);
+        gGroup.add(body, head, visor);
+        gGroup.position.set(gSpec.cx + gSpec.radius, gSpec.y, gSpec.cz);
+        scene.add(gGroup);
+        guardians.push({ ...gSpec, angle: Math.random() * Math.PI * 2, x: gSpec.cx, z: gSpec.cz, mesh: gGroup });
+      });
+    }
+
+    function buildExplorerCharacter() {
+      playerGroup = new THREE.Group();
+
+      const tunicMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd99b66, roughness: 0.65 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, emissiveIntensity: 0.25 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.84, 0.36), tunicMat);
+      torso.position.y = 1.12;
+      torso.castShadow = true;
+
+      const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.42), scarfMat);
+      scarf.position.y = 1.52;
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), skinMat);
+      head.position.y = 1.82;
+      head.castShadow = true;
+
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), tunicMat);
+      hatBrim.position.y = 2.04;
+      const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.22, 12), tunicMat);
+      hatTop.position.y = 2.15;
+
+      leftLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), pantsMat);
+      leftLegMesh.position.set(-0.18, 0.36, 0);
+      rightLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), pantsMat);
+      rightLegMesh.position.set(0.18, 0.36, 0);
+
+      leftArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.68, 0.2), skinMat);
+      leftArmMesh.position.set(-0.46, 1.14, 0);
+      rightArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.68, 0.2), skinMat);
+      rightArmMesh.position.set(0.46, 1.14, 0);
+
+      playerGroup.add(torso, scarf, head, hatBrim, hatTop, leftLegMesh, rightLegMesh, leftArmMesh, rightArmMesh);
+      playerGroup.position.copy(state.pos);
+      scene.add(playerGroup);
+    }
+
+    // ==================== UI & HUD HELPERS ====================
+    const statusToast = document.getElementById('statusToast');
+    const actionBanner = document.getElementById('actionBanner');
+
+    function showToast(msg) {
+      statusToast.textContent = msg;
+    }
+
+    function updateHUD() {
+      const hpClamped = Math.max(0, Math.min(state.maxHp, Math.round(state.hp)));
+      document.getElementById('hpText').textContent = `${hpClamped} / ${state.maxHp}`;
+      document.getElementById('hpFill').style.width = `${(hpClamped / state.maxHp) * 100}%`;
+      document.getElementById('relicCountText').textContent = `${state.relicsCollected} / ${state.totalRelics}`;
+
+      const dashReady = state.dashCooldown <= 0;
+      document.getElementById('dashReadyText').textContent = dashReady ? 'READY' : `${state.dashCooldown.toFixed(1)}s`;
+      document.getElementById('dashFill').style.width = dashReady ? '100%' : `${Math.max(0, (1 - state.dashCooldown / 1.6) * 100)}%`;
+
+      const camLabel = state.cameraMode === 'third' ? '3rd Person' : '1st Person';
+      document.getElementById('toggleCamStartBtn').textContent = `View: ${camLabel}`;
+      document.getElementById('hudCamToggleBtn').textContent = state.cameraMode === 'third' ? '🎥 3rd View' : '👁️ 1st View';
+      document.getElementById('pauseCamBtn').textContent = camLabel;
+      document.getElementById('reticle').classList.toggle('hidden', !state.started || state.cameraMode !== 'first');
+    }
+
+    function toggleCameraMode() {
+      state.cameraMode = state.cameraMode === 'third' ? 'first' : 'third';
+      if (playerGroup) {
+        playerGroup.visible = state.cameraMode === 'third';
+      }
+      updateHUD();
+      showToast(`Switched to ${state.cameraMode === 'third' ? '3rd-Person Adventure' : '1st-Person Explorer'} camera.`);
+    }
+
+    function applyTouchVisibility(enabled) {
+      state.touchEnabled = enabled;
+      document.getElementById('touchModeLabel').textContent = enabled ? 'Touch Controls: ON' : 'Touch Controls: OFF';
+      if (state.started && !state.paused && !state.gameOver && !state.victory) {
+        document.getElementById('touchControlsLayer').classList.toggle('hidden', !enabled);
+      }
+    }
+
+    function setPaused(paused) {
+      if (!state.started || state.gameOver || state.victory) return;
+      state.paused = paused;
+      document.getElementById('pauseModal').classList.toggle('hidden', !paused);
+      document.getElementById('touchControlsLayer').classList.toggle('hidden', paused || !state.touchEnabled);
+    }
+
+    // ==================== PLAYER ACTIONS (JUMP, DASH, INTERACT, DAMAGE) ====================
+    function requestJump() {
+      if (!state.started || state.paused || state.gameOver || state.victory) return;
+      audio.init();
+      state.jumpBufferTimer = 0.14;
+    }
+
+    function triggerDash() {
+      if (!state.started || state.paused || state.gameOver || state.victory) return;
+      audio.init();
+      if (state.dashCooldown > 0) return;
+
+      state.dashCooldown = 1.6;
+      state.dashActiveTimer = 0.22;
+      state.dashDir.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)).normalize();
+      audio.playDash();
+      showToast('⚡ Grappling Dash!');
+      updateHUD();
+    }
+
+    function interactAction() {
+      if (!state.started || state.paused || state.gameOver || state.victory) return;
+      audio.init();
+
+      const distGate = state.pos.distanceTo(sanctumGatePos);
+      if (distGate <= 6.5) {
+        if (state.relicsCollected < state.totalRelics) {
+          audio.playTrapWarning();
+          showToast(`🔒 Grand Sanctum Gate requires all 7 Golden Relics (${state.relicsCollected}/7 collected).`);
+          return;
+        }
+        if (!state.gateUnsealed) {
+          state.gateUnsealed = true;
+          sanctumSealRing.material.color.setHex(0x10b981);
+          audio.playRelicChime();
+          showToast('✨ All 7 Relics resonate! The Grand Sanctum Gate is opening—step inside!');
+          return;
+        }
+      }
+      showToast('Explore the temple terraces and collect all 7 glowing Golden Relics!');
+    }
+
+    function hurtExplorer(amount, reason) {
+      if (state.invulnTimer > 0 || state.gameOver || state.victory) return;
+      state.hp -= amount;
+      state.invulnTimer = 1.0;
+      audio.playHurt();
+
+      const flash = document.getElementById('damageOverlay');
+      flash.style.opacity = '1';
+      setTimeout(() => { flash.style.opacity = '0'; }, 180);
+
+      if (state.hp <= 0) {
+        state.hp = 0;
+        state.gameOver = true;
+        document.getElementById('deathDetailText').textContent = reason;
+        document.getElementById('failRelicsText').textContent = `${state.relicsCollected} / ${state.totalRelics}`;
+        document.getElementById('failTimeText').textContent = `${Math.floor(state.elapsedTime)}s`;
+        document.getElementById('gameOverOverlay').classList.remove('hidden');
+        document.getElementById('touchControlsLayer').classList.add('hidden');
+      } else {
+        showToast(`⚠️ ${reason} (-${amount} HP)!`);
+      }
+      updateHUD();
+    }
+
+    function triggerVictory() {
+      if (state.victory || state.gameOver) return;
+      state.victory = true;
+      audio.playVictoryFanfare();
+      document.getElementById('winTimeText').textContent = `${Math.floor(state.elapsedTime)}s`;
+      document.getElementById('victoryOverlay').classList.remove('hidden');
+      document.getElementById('touchControlsLayer').classList.add('hidden');
+    }
+
+    function startOrRestartGame() {
+      audio.init();
+      state.started = true;
+      state.paused = false;
+      state.gameOver = false;
+      state.victory = false;
+      state.hp = 100;
+      state.invulnTimer = 0;
+      state.relicsCollected = 0;
+      state.gateUnsealed = false;
+      state.gateOpenProgress = 0;
+      state.elapsedTime = 0;
+      state.pos.set(0, 0, 46);
+      state.checkpoint.set(0, 0, 46);
+      state.velY = 0;
+      state.onGround = true;
+      state.coyoteTimer = 0;
+      state.jumpBufferTimer = 0;
+      state.dashCooldown = 0;
+      state.dashActiveTimer = 0;
+      state.yaw = 0;
+      state.pitch = 0.18;
+
+      relics.forEach((r) => {
+        r.collected = false;
+        r.mesh.visible = true;
+      });
+      checkpoints.forEach((cp, idx) => {
+        cp.activated = idx === 0;
+        cp.orb.material.color.setHex(idx === 0 ? 0x10b981 : 0x38bdf8);
+      });
+      if (sanctumLeftDoor && sanctumRightDoor) {
+        sanctumLeftDoor.position.x = -2.15;
+        sanctumRightDoor.position.x = 2.15;
+      }
+      if (sanctumSealRing) {
+        sanctumSealRing.material.color.setHex(0xef4444);
+      }
+      if (playerGroup) {
+        playerGroup.visible = state.cameraMode === 'third';
+      }
+
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('victoryOverlay').classList.add('hidden');
+      document.getElementById('hudOverlay').classList.remove('hidden');
+      document.getElementById('touchControlsLayer').classList.toggle('hidden', !state.touchEnabled);
+
+      updateHUD();
+      showToast('Find all 7 Golden Relics across the temple terraces and waterfalls!');
+    }
+
+    // ==================== COLLISION & PHYSICS RESOLUTION ====================
+    const PLAYER_RADIUS = 0.44;
+    const PLAYER_HEIGHT = 1.95;
+
+    function resolveHorizontalCollisions(nx, nz) {
+      let rx = Math.max(-33.5, Math.min(33.5, nx));
+      let rz = Math.max(-58.5, Math.min(53.5, nz));
+
+      for (const b of solidBoxes) {
+        // Check vertical overlap with player body (allowing small 0.35 step-up tolerance)
+        if (state.pos.y + PLAYER_HEIGHT > b.minY + 0.05 && state.pos.y < b.maxY - 0.35) {
+          if (rx + PLAYER_RADIUS > b.minX && rx - PLAYER_RADIUS < b.maxX &&
+              rz + PLAYER_RADIUS > b.minZ && rz - PLAYER_RADIUS < b.maxZ) {
+            const overlapLeft = (rx + PLAYER_RADIUS) - b.minX;
+            const overlapRight = b.maxX - (rx - PLAYER_RADIUS);
+            const overlapFront = (rz + PLAYER_RADIUS) - b.minZ;
+            const overlapBack = b.maxZ - (rz - PLAYER_RADIUS);
+            const minOverlap = Math.min(overlapLeft, overlapRight, overlapFront, overlapBack);
+
+            if (minOverlap === overlapLeft) rx = b.minX - PLAYER_RADIUS;
+            else if (minOverlap === overlapRight) rx = b.maxX + PLAYER_RADIUS;
+            else if (minOverlap === overlapFront) rz = b.minZ - PLAYER_RADIUS;
+            else rz = b.maxZ + PLAYER_RADIUS;
+          }
+        }
+      }
+      return { x: rx, z: rz };
+    }
+
+    function getGroundSupport(x, z, feetY) {
+      let highestY = 0;
+      let supportingPlatform = null;
+
+      for (const b of solidBoxes) {
+        if (x + PLAYER_RADIUS * 0.85 > b.minX && x - PLAYER_RADIUS * 0.85 < b.maxX &&
+            z + PLAYER_RADIUS * 0.85 > b.minZ && z - PLAYER_RADIUS * 0.85 < b.maxZ) {
+          if (b.maxY <= feetY + 0.42 && b.maxY >= highestY) {
+            highestY = b.maxY;
+            supportingPlatform = movingPlatforms.find((mp) => mp.collider === b) || null;
+          }
+        }
+      }
+      return { floorY: highestY, platform: supportingPlatform };
+    }
+
+    // ==================== MINIMAP RADAR ====================
+    const minimap = document.getElementById('minimapCanvas');
+    const mctx = minimap.getContext('2d');
+
+    function renderMinimap() {
+      const w = minimap.width;
+      const h = minimap.height;
+      mctx.clearRect(0, 0, w, h);
+      mctx.fillStyle = '#07140f';
+      mctx.fillRect(0, 0, w, h);
+
+      const toX = (x) => ((x + 36) / 72) * (w - 16) + 8;
+      const toZ = (z) => ((z + 62) / 118) * (h - 16) + 8;
+
+      // Sanctum gate marker
+      mctx.fillStyle = state.gateUnsealed ? '#10b981' : '#f59e0b';
+      mctx.fillRect(toX(-5), toZ(-52.5) - 2, toX(5) - toX(-5), 4);
+
+      // Uncollected relics (gold)
+      mctx.fillStyle = '#fbbf24';
+      relics.forEach((r) => {
+        if (r.collected) return;
+        mctx.beginPath();
+        mctx.arc(toX(r.x), toZ(r.z), 3.1, 0, Math.PI * 2);
+        mctx.fill();
+      });
+
+      // Guardians & boulders (red)
+      mctx.fillStyle = '#ef4444';
+      guardians.forEach((g) => {
+        mctx.beginPath();
+        mctx.arc(toX(g.x), toZ(g.z), 2.5, 0, Math.PI * 2);
+        mctx.fill();
+      });
+
+      // Explorer dot & look direction
+      const px = toX(state.pos.x);
+      const pz = toZ(state.pos.z);
+      mctx.fillStyle = '#38bdf8';
+      mctx.beginPath();
+      mctx.arc(px, pz, 3.8, 0, Math.PI * 2);
+      mctx.fill();
+
+      mctx.strokeStyle = '#ffffff';
+      mctx.lineWidth = 1.5;
+      mctx.beginPath();
+      mctx.moveTo(px, pz);
+      mctx.lineTo(px - Math.sin(state.yaw) * 8, pz - Math.cos(state.yaw) * 8);
+      mctx.stroke();
+    }
+
+    // ==================== INPUT BINDINGS (DESKTOP & MOBILE) ====================
+    document.getElementById('beginExpeditionBtn').addEventListener('click', startOrRestartGame);
+    document.getElementById('retryGameBtn').addEventListener('click', startOrRestartGame);
+    document.getElementById('restartBtn').addEventListener('click', startOrRestartGame);
+    document.getElementById('playAgainWinBtn').addEventListener('click', startOrRestartGame);
+
+    document.getElementById('toggleTouchStartBtn').addEventListener('click', () => {
+      audio.init();
+      applyTouchVisibility(!state.touchEnabled);
+    });
+    document.getElementById('pauseTouchBtn').addEventListener('click', () => {
+      audio.init();
+      applyTouchVisibility(!state.touchEnabled);
+    });
+
+    document.getElementById('toggleCamStartBtn').addEventListener('click', toggleCameraMode);
+    document.getElementById('hudCamToggleBtn').addEventListener('click', toggleCameraMode);
+    document.getElementById('pauseCamBtn').addEventListener('click', toggleCameraMode);
+
+    document.getElementById('hudPauseBtn').addEventListener('click', () => setPaused(true));
+    document.getElementById('closePauseBtn').addEventListener('click', () => setPaused(false));
+    document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
+
+    document.getElementById('pauseMuteBtn').addEventListener('click', () => {
+      audio.init();
+      const next = !audio.muted;
+      audio.setMuted(next);
+      const btn = document.getElementById('pauseMuteBtn');
+      btn.textContent = next ? '🔇 Muted' : '🔊 Sound ON';
+      btn.className = next
+        ? 'px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs'
+        : 'px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs';
+    });
+
+    document.getElementById('sensSlider').addEventListener('input', (e) => {
+      state.sensitivity = (parseInt(e.target.value, 10) || 100) / 100;
+      document.getElementById('sensValLabel').textContent = `${state.sensitivity.toFixed(1)}x`;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (!state.started) return;
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        e.preventDefault();
+        setPaused(!state.paused);
+        return;
+      }
+      if (state.paused || state.gameOver || state.victory) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        requestJump();
+      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        e.preventDefault();
+        triggerDash();
+      } else if (e.code === 'KeyE') {
+        e.preventDefault();
+        interactAction();
+      } else if (e.code === 'KeyV') {
+        e.preventDefault();
+        toggleCameraMode();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Mouse drag & touch swipe camera look
+    const lookSurface = document.getElementById('lookSurface');
+    let mouseDragging = false;
+    let prevX = 0;
+    let prevY = 0;
+
+    lookSurface.addEventListener('mousedown', (e) => {
+      if (!state.started || state.paused || state.gameOver || state.victory) return;
+      audio.init();
+      mouseDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDragging || !state.started || state.paused || state.gameOver || state.victory) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      state.yaw -= dx * 0.0046 * state.sensitivity;
+      state.pitch = Math.max(-0.85, Math.min(1.05, state.pitch + dy * 0.0042 * state.sensitivity));
+    });
+
+    window.addEventListener('mouseup', () => {
+      mouseDragging = false;
+    });
+
+    let activeTouchId = null;
+    let touchPrevX = 0;
+    let touchPrevY = 0;
+
+    lookSurface.addEventListener('touchstart', (e) => {
+      if (!state.started || state.paused || state.gameOver || state.victory) return;
+      audio.init();
+      const t = e.changedTouches[0];
+      activeTouchId = t.identifier;
+      touchPrevX = t.clientX;
+      touchPrevY = t.clientY;
+    }, { passive: true });
+
+    lookSurface.addEventListener('touchmove', (e) => {
+      if (!state.started || state.paused || state.gameOver || state.victory) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === activeTouchId) {
+          const dx = t.clientX - touchPrevX;
+          const dy = t.clientY - touchPrevY;
+          touchPrevX = t.clientX;
+          touchPrevY = t.clientY;
+          state.yaw -= dx * 0.0058 * state.sensitivity;
+          state.pitch = Math.max(-0.85, Math.min(1.05, state.pitch + dy * 0.0052 * state.sensitivity));
+        }
+      }
+    }, { passive: true });
+
+    lookSurface.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === activeTouchId) activeTouchId = null;
+      }
+    });
+
+    // Touch D-Pad & Action Buttons
+    document.querySelectorAll('#touchControlsLayer [data-dir]').forEach((btn) => {
+      const dir = btn.getAttribute('data-dir');
+      const setMove = (v) => {
+        audio.init();
+        touchMove[dir] = v;
+      };
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); setMove(true); }, { passive: false });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); setMove(false); }, { passive: false });
+      btn.addEventListener('touchcancel', () => setMove(false));
+      btn.addEventListener('mousedown', () => setMove(true));
+      btn.addEventListener('mouseup', () => setMove(false));
+      btn.addEventListener('mouseleave', () => setMove(false));
+    });
+
+    document.getElementById('mobJumpBtn').addEventListener('click', requestJump);
+    document.getElementById('mobDashBtn').addEventListener('click', triggerDash);
+    document.getElementById('mobInteractBtn').addEventListener('click', interactAction);
+
+    window.addEventListener('resize', () => {
+      if (!webglOk || !camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==================== MAIN SIMULATION LOOP ====================
+    let lastTimestamp = performance.now();
+
+    function gameLoop(now) {
+      requestAnimationFrame(gameLoop);
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      // Animate waterfall & floating golden relics
+      if (waterfallTex) {
+        waterfallTex.offset.y -= dt * 1.4;
+      }
+      relics.forEach((r) => {
+        if (!r.collected) {
+          r.mesh.rotation.y += dt * 1.8;
+          r.mesh.children[1].rotation.x += dt * 2.2;
+          r.mesh.position.y = r.y + Math.sin(now * 0.004 + r.index) * 0.14;
+        }
+      });
+
+      if (state.started && !state.paused && !state.gameOver && !state.victory) {
+        state.elapsedTime += dt;
+        if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+        if (state.dashCooldown > 0) state.dashCooldown = Math.max(0, state.dashCooldown - dt);
+        if (state.coyoteTimer > 0) state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
+        if (state.jumpBufferTimer > 0) state.jumpBufferTimer = Math.max(0, state.jumpBufferTimer - dt);
+
+        // Update moving stone platforms
+        for (const mp of movingPlatforms) {
+          const prevX = mp.mesh.position.x;
+          const prevZ = mp.mesh.position.z;
+          mp.phase += dt * mp.speed;
+          if (mp.axis === 'x') {
+            mp.mesh.position.x = mp.baseX + Math.sin(mp.phase) * mp.range;
+          } else {
+            mp.mesh.position.z = mp.baseZ + Math.sin(mp.phase) * mp.range;
+          }
+          mp.deltaX = mp.mesh.position.x - prevX;
+          mp.deltaZ = mp.mesh.position.z - prevZ;
+
+          mp.collider.minX = mp.mesh.position.x - mp.w / 2;
+          mp.collider.maxX = mp.mesh.position.x + mp.w / 2;
+          mp.collider.minZ = mp.mesh.position.z - mp.d / 2;
+          mp.collider.maxZ = mp.mesh.position.z + mp.d / 2;
+        }
+
+        // Keyboard Q/E camera yaw backup
+        if (keys['KeyQ']) state.yaw += 1.9 * dt;
+        if (keys['KeyE']) state.yaw -= 1.9 * dt;
+
+        // Horizontal movement vector
+        let fInput = 0;
+        let rInput = 0;
+        if (keys['KeyW'] || keys['ArrowUp'] || touchMove.forward) fInput += 1;
+        if (keys['KeyS'] || keys['ArrowDown'] || touchMove.backward) fInput -= 1;
+        if (keys['KeyD'] || keys['ArrowRight'] || touchMove.right) rInput += 1;
+        if (keys['KeyA'] || keys['ArrowLeft'] || touchMove.left) rInput -= 1;
+
+        const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+        const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+
+        let moveVec = new THREE.Vector3();
+        let moveSpeed = 7.4;
+
+        if (state.dashActiveTimer > 0) {
+          state.dashActiveTimer -= dt;
+          moveVec.copy(state.dashDir);
+          moveSpeed = 19.5;
+        } else {
+          moveVec.addScaledVector(forward, fInput).addScaledVector(right, rInput);
+          if (moveVec.lengthSq() > 0.001) moveVec.normalize();
+        }
+
+        // Carry player smoothly if standing on a moving platform
+        const preSupport = getGroundSupport(state.pos.x, state.pos.z, state.pos.y);
+        let carryX = 0;
+        let carryZ = 0;
+        if (state.onGround && preSupport.platform) {
+          carryX = preSupport.platform.deltaX;
+          carryZ = preSupport.platform.deltaZ;
+        }
+
+        const targetX = state.pos.x + moveVec.x * moveSpeed * dt + carryX;
+        const targetZ = state.pos.z + moveVec.z * moveSpeed * dt + carryZ;
+        const resolved = resolveHorizontalCollisions(targetX, targetZ);
+        state.pos.x = resolved.x;
+        state.pos.z = resolved.z;
+
+        // Coyote time + Jump buffer execution
+        if (state.jumpBufferTimer > 0 && state.coyoteTimer > 0) {
+          state.velY = 8.9;
+          state.onGround = false;
+          state.coyoteTimer = 0;
+          state.jumpBufferTimer = 0;
+          audio.playJump();
+        }
+
+        // Vertical gravity & landing
+        state.velY -= 21.5 * dt;
+        state.pos.y += state.velY * dt;
+
+        const support = getGroundSupport(state.pos.x, state.pos.z, state.pos.y);
+        if (state.pos.y <= support.floorY && state.velY <= 0) {
+          if (!state.onGround && state.velY < -16.5) {
+            hurtExplorer(25, 'Heavy fall onto ancient stone');
+          }
+          state.pos.y = support.floorY;
+          state.velY = 0;
+          state.onGround = true;
+          state.coyoteTimer = 0.14;
+        } else {
+          state.onGround = false;
+        }
+
+        // Animate explorer limbs & footsteps
+        const isMoving = moveVec.lengthSq() > 0.01;
+        if (isMoving && state.onGround) {
+          state.stepTimer -= dt;
+          if (state.stepTimer <= 0) {
+            state.stepTimer = 0.34;
+            audio.playFootstep();
+          }
+        }
+        if (playerGroup) {
+          playerGroup.position.copy(state.pos);
+          if (isMoving) {
+            const targetFacing = Math.atan2(moveVec.x, moveVec.z);
+            playerGroup.rotation.y = targetFacing;
+          }
+          const swing = isMoving && state.onGround ? Math.sin(now * 0.014) * 0.55 : 0;
+          if (leftLegMesh) leftLegMesh.rotation.x = swing;
+          if (rightLegMesh) rightLegMesh.rotation.x = -swing;
+          if (leftArmMesh) leftArmMesh.rotation.x = -swing * 0.8;
+          if (rightArmMesh) rightArmMesh.rotation.x = swing * 0.8;
+        }
+
+        // Update 3rd-Person or 1st-Person Camera
+        if (webglOk && camera) {
+          if (state.cameraMode === 'first') {
+            camera.position.set(state.pos.x, state.pos.y + 1.68, state.pos.z);
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = state.yaw;
+            camera.rotation.x = -state.pitch * 0.75;
+          } else {
+            const camDist = 6.2;
+            const camHeight = 2.6 + Math.sin(state.pitch) * 2.4;
+            const cx = state.pos.x + Math.sin(state.yaw) * camDist;
+            const cz = state.pos.z + Math.cos(state.yaw) * camDist;
+            const cy = Math.max(state.pos.y + 0.9, state.pos.y + camHeight);
+            camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 14));
+            camera.lookAt(state.pos.x, state.pos.y + 1.45, state.pos.z);
+          }
+        }
+
+        // Check Golden Relic Collection
+        for (const r of relics) {
+          if (r.collected) continue;
+          const dist = Math.hypot(state.pos.x - r.x, state.pos.z - r.z);
+          const dy = Math.abs((state.pos.y + 1.0) - r.y);
+          if (dist < 1.55 && dy < 1.85) {
+            r.collected = true;
+            r.mesh.visible = false;
+            state.relicsCollected += 1;
+            state.hp = Math.min(state.maxHp, state.hp + 15);
+            audio.playRelicChime();
+            showToast(
+              state.relicsCollected === state.totalRelics
+                ? `👑 Found ${r.name} (7/7)! Climb to the summit and press [E] at the Grand Sanctum Gate!`
+                : `✨ Collected ${r.name}! (${state.relicsCollected}/${state.totalRelics} Golden Relics)`
+            );
+            updateHUD();
+          }
+        }
+
+        // Check Checkpoints
+        for (const cp of checkpoints) {
+          if (cp.activated) continue;
+          if (Math.hypot(state.pos.x - cp.x, state.pos.z - cp.z) < 3.4 && Math.abs(state.pos.y - cp.y) < 1.8) {
+            cp.activated = true;
+            cp.orb.material.color.setHex(0x10b981);
+            state.checkpoint.set(cp.x, cp.y, cp.z);
+            audio.playCheckpoint();
+            showToast('🔥 Temple Checkpoint Lit! Vitality restored.');
+            state.hp = Math.min(state.maxHp, state.hp + 20);
+            updateHUD();
+          }
+        }
+
+        // Update Rolling Boulders
+        for (const b of boulders) {
+          b.x += b.dir * b.speed * dt;
+          if (b.x > b.maxX) { b.x = b.maxX; b.dir = -1; }
+          if (b.x < b.minX) { b.x = b.minX; b.dir = 1; }
+          b.mesh.position.x = b.x;
+          b.mesh.rotation.z -= b.dir * (b.speed / b.radius) * dt;
+
+          const distB = Math.hypot(state.pos.x - b.x, state.pos.z - b.z);
+          const dyB = Math.abs((state.pos.y + 0.9) - b.y);
+          if (distB < b.radius + 0.45 && dyB < b.radius + 0.7) {
+            hurtExplorer(30, 'Crushed by a rolling temple boulder');
+          }
+        }
+
+        // Update Retractable Spike Traps
+        const cycleTime = state.elapsedTime;
+        for (const sp of spikeTraps) {
+          const wave = Math.sin(cycleTime * 2.4 + sp.phase);
+          sp.extended = wave > 0.25;
+          sp.mesh.position.y = sp.extended ? sp.y + 0.05 : sp.y - 0.72;
+          if (sp.extended) {
+            if (Math.abs(state.pos.x - sp.x) < 1.25 && Math.abs(state.pos.z - sp.z) < 1.25 && Math.abs(state.pos.y - sp.y) < 0.7) {
+              hurtExplorer(25, 'Pierced by floor spike trap');
+            }
+          }
+        }
+
+        // Update Patrolling Stone Guardians
+        for (const g of guardians) {
+          g.angle += g.speed * dt;
+          g.x = g.cx + Math.cos(g.angle) * g.radius;
+          g.z = g.cz + Math.sin(g.angle) * g.radius;
+          g.mesh.position.set(g.x, g.y, g.z);
+          g.mesh.rotation.y = -g.angle;
+
+          if (Math.hypot(state.pos.x - g.x, state.pos.z - g.z) < 1.35 && Math.abs(state.pos.y - g.y) < 1.6) {
+            hurtExplorer(25, 'Struck by an Ancient Stone Guardian');
+          }
+        }
+
+        // Sanctum Gate Proximity & Unsealing Animation
+        const distGate = state.pos.distanceTo(sanctumGatePos);
+        if (distGate <= 6.5 && !state.gateUnsealed) {
+          actionBanner.textContent = state.relicsCollected >= state.totalRelics
+            ? 'Press [E] to Unseal Grand Sanctum Gate!'
+            : `Locked: Collect ${state.totalRelics - state.relicsCollected} more Golden Relics`;
+          actionBanner.classList.remove('hidden');
+        } else {
+          actionBanner.classList.add('hidden');
+        }
+
+        if (state.gateUnsealed && state.gateOpenProgress < 1) {
+          state.gateOpenProgress = Math.min(1, state.gateOpenProgress + dt * 0.75);
+          if (sanctumLeftDoor && sanctumRightDoor) {
+            sanctumLeftDoor.position.x = -2.15 - state.gateOpenProgress * 3.1;
+            sanctumRightDoor.position.x = 2.15 + state.gateOpenProgress * 3.1;
+          }
+        }
+
+        if (state.gateUnsealed && state.pos.z < -52.8 && Math.abs(state.pos.x) < 4.5 && state.pos.y >= 10.5) {
+          triggerVictory();
+        }
+
+        updateHUD();
+        renderMinimap();
+      }
+
+      if (webglOk && renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    window.addEventListener('load', () => {
+      initScene();
+      const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth < 768;
+      applyTouchVisibility(isTouchDevice);
+      updateHUD();
+      renderMinimap();
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
+```
